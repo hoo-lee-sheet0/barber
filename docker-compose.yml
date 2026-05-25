@@ -1,0 +1,83 @@
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${DB_USER:-whatabotz}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-whatabotz_data}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - whatabotz_net
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "${HOST_PORT_API:-3001}:3001"
+    env_file: .env
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./keygen:/app/keygen
+      - ./bot/assets:/app/bot_assets
+      - .:/app/host_project:ro
+    networks:
+      - whatabotz_net
+
+  bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    restart: always
+    volumes:
+      - ./bot/.wwebjs_auth:/app/.wwebjs_auth 
+      - /etc/machine-id:/etc/machine-id:ro
+      - /etc/machine-id:/var/lib/dbus/machine-id:ro
+      - ./bot/config:/app/config
+      - ./bot/assets:/app/assets
+      - ./bot/src:/app/src
+      - ./bot/index.js:/app/index.js
+      - ./bot/license.jwt:/app/license.jwt
+      - ./keygen:/app/keygen
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - whatabotz_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_KEY=${VITE_API_KEY}
+    restart: always
+    ports:
+      - "${HOST_PORT_FRONTEND:-3000}:80"
+    depends_on:
+      - api
+    networks:
+      - whatabotz_net
+
+volumes:
+  pgdata:
+
+networks:
+  whatabotz_net:
+    driver: bridge

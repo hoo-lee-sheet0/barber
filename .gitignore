@@ -1,0 +1,43 @@
+# Dependências
+**/node_modules/
+**/dist/
+**/build/
+
+# Sessões e Cache do WhatsApp
+**/.wwebjs_auth/
+**/.wwebjs_cache/
+
+# Relatórios e Logs e Arquivos Temporários
+**/reports/
+**/logs/
+*.log
+*.zip
+*.jwt
+.DS_Store
+Thumbs.db
+
+# Configurações de Ambiente
+.env
+**/config/*.local.json
+
+# Docker
+.data/
+pgdata/
+
+# .SuperAdmin
+**/.super/
+limpar_banco.sh
+.super
+.agent
+.claude
+.git
+.openclaude
+exportar_cliente.sh
+
+# Gerador de Licenças (Uso Interno e Chaves Privadas)
+keygen/
+
+# Documentação Interna (DevSecOps)
+docs/WhataBotz_Arquitetura.md
+
+bot/.wwebjs_auth_backup/

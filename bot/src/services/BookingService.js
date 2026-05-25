@@ -1,0 +1,54 @@
+const db = require('./DatabaseService');
+
+class BookingService {
+  constructor(configs = {}) {
+    this.configs = configs;
+  }
+
+  updateConfigs(configs = {}) {
+    this.configs = configs;
+  }
+
+  getBookingRules() {
+    return this.configs.company?.booking_rules || {};
+  }
+
+  async canUserCreateBooking(phoneId) {
+    const maxActiveBookings = this.getBookingRules().max_active_bookings_per_phone || 7;
+    const activeBookings = await db.countActiveAppointmentsByPhone(phoneId);
+    return {
+      allowed: activeBookings < maxActiveBookings,
+      activeBookings,
+      maxActiveBookings,
+    };
+  }
+
+  async createBooking({ userId, estado, service, slot }) {
+    return db.createAppointment({
+      phone_id: userId,
+      customer_name: estado.nome,
+      customer_phone: estado.contexto?.telefone || null,
+      customer_email: estado.contexto?.email || null,
+      service_id: service.id,
+      service_name: service.name || service.nome,
+      professional_id: slot.professionalId,
+      professional_name: slot.professionalName,
+      appointment_date: slot.date,
+      appointment_time: slot.start,
+      end_time: slot.end,
+      duration_min: service.duration_min || service.duracao_min,
+      price: service.price || service.valor || 0,
+      total_price: service.price || service.valor || 0,
+      source: 'whatsapp',
+      notes: {
+        fluxo: 'agendamento',
+        contexto: {
+          nome: estado.nome || null,
+        }
+      }
+    });
+
+  }
+}
+
+module.exports = BookingService;

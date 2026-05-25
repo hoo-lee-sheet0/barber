@@ -1,0 +1,7 @@
+node_modules
+.wwebjs_auth
+.wwebjs_cache
+*.log
+npm-debug.log*
+.DS_Store
+.wwebjs_auth_backup
